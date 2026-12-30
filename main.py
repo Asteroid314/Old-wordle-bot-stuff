@@ -1,4 +1,3 @@
-import random, wordleset
 from errors import *
 
 class WorldleGame:
