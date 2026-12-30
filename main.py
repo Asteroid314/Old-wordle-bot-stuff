@@ -1,60 +1,65 @@
 import random, wordleset
+from errors import *
 
-def guess(word: str, guessword: list) -> dict:
-    if len(guessword) != len(word) or ((guessword not in wordleset.all_possibilities) and (guessword not in wordleset.wordle_options)):
-        return 'Invalid'
+class WorldleGame:
+    def __init__(self, answer):
+        self.answer = answer
     
-    returnal_array = []
-    blacklisted_indexes = []
-    for i, j in enumerate(guessword):
-        if j == word[i]:
-            returnal_array.append('🟩')
-            blacklisted_indexes.append(i)
-        elif j != word[i] and j in word:
-            for k,l in enumerate(word):
-                if j == l and k not in blacklisted_indexes:
-                    returnal_array.append('🟨')
-                    blacklisted_indexes.append(k)
-                    break
-            if i >= len(returnal_array):
-                returnal_array.append('🟥')
+    @staticmethod
+    def FrequencyCount(string) -> dict:
+        '''Simple function that returns a dictionary of the frequency of letters in a string'''
+        res = {}
+        for char in string:
+            if char not in res:
+                res[char] = 1
+            else:
+                res[char] += 1
+        return res
+
+    def Guess(self, guess) -> str:
+        '''Function that uses a WORDLE based mechanism to detect correct and incorrect characters'''
+        results = ['🟥' for _ in range(5)]
+        letterCounts = self.FrequencyCount(self.answer)
+        if len(self.answer) != 5 or len(guess) != 5:
+            raise LengthError(f"Error: both guesses must have length of 5. Your lengths were: {len(self.answer)}, {len(guess)}")
         else:
-            returnal_array.append('🟥')
-    return {guessword : ''.join(returnal_array)}
+            #first pass - detect correct results
+            for idx, char in enumerate(guess):
+                if char == self.answer[idx]:
+                    results[idx] = '🟩'
+                    letterCounts[char] -= 1
+            #second pass - detect orange results
+            for idx, char in enumerate(guess):
+                if results[idx] == '🟥':
+                    for innerIdx, innerChar in enumerate(self.answer):
+                        
+                        if innerChar not in letterCounts.keys():
+                            raise ValueError(f"{innerChar} not in letterCounts.")
+                        
+                        if innerIdx != idx and letterCounts[innerChar] > 0 and innerChar == char:
+                            results[idx] = '🟧'
+                            letterCounts[char] -= 1
+                            break
+        return ''.join(results)
     
-def choose_random():
-    return random.choice(wordleset.wordle_options)
-
-def find_word_value(word):
-    result = 0
-    dupe_count = (len(word) - len(set(word)))
-    penalty = 1 - (0.15) * dupe_count
-    for char in word:
-        result += wordleset.letter_frequencies[char]
-    return round((result/len(word)-penalty) * penalty, 3)
-   
-
-def reduce_choices(word: dict, choices: list):
-    print(word[w])
+class WorldleBot:
+    def __init__(self, answer):
+        self.worldleInstance = WorldleGame()
+        self.answer = answer
+        with open('wordleset.txt', 'r') as WordleSet:
+            self.lines = WordleSet.readlines()
     
-    print((lambda x, y: x))
+    @property
+    def answer(self):
+        return self._answer
     
-num = [0, None]
-for i in wordleset.wordle_options:
-    wordvalue = find_word_value(i)
-    if wordvalue > num[0]:
-        num[0] = wordvalue
-        num[1] = i
-print(num)
-
-w = input('yeah')
-x = choose_random()
-y = guess(x, w)
-reduce_choices(y, [None])
-#while True:
-#    input1 = input('Enter the word you think it is (it has to be in the wordset):\n')
-#    guess_one = guess(x, input1)
-#    if guess_one == 'Invalid':
-#        print('Invalid word, either in terms of length or validity')
-#        break
-#    print(guess_one, find_word_value(input1))
+    @answer.setter
+    def answer(self, value):
+        if len(value) != 5:
+            raise LengthError("Answer entered into the bot must have a length of 5!")
+        elif value not in self.lines:
+            raise ValueError("Answer entered must be a valid wordle word!")
+        self._answer = value
+    
+    def DecideBestGuess(self):
+        '''The wordle bot will decide the best guess to enter into the wordle game based on a variety of factors.'''
