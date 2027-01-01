@@ -1,14 +1,14 @@
 from errors import *
 from constants import *
 with open('wordleset.txt', 'r') as WordLines:
-    lines = WordLines.readlines()
+    lines = [word.strip() for word in WordLines.readlines()]
 
 class LetterStack:
     def __init__(self, stack : list[str] | None = None):
-        self.stack = stack if stack else []
+        self.stack = stack if stack is not None else []
     
     def PushToStack(self, toPush : str):
-        if not isinstance(toPush, 'str'): raise TypeError("Data pushed must be of type string")
+        if not isinstance(toPush, str): raise TypeError("Data pushed must be of type string")
         elif len(toPush) != 1: raise LengthError("Cannot push multicharacter to stack")
         
         if len(self.stack) < 5:
@@ -63,9 +63,9 @@ class WorldleGame:
     def Guess(self, guess : str) -> str:
         '''Function that uses a WORDLE based mechanism to detect correct and incorrect characters'''
         results = ['🟥' for _ in range(5)]
-        letterCounts = self.FrequencyCount(self.answer)
         if not self.answer:
             raise ValueError("Self.answer must have a value")
+        letterCounts = self.FrequencyCount(self.answer)
         if len(self.answer) != 5 or len(guess) != 5:
             raise LengthError(f"Error: both guesses must have length of 5. Your lengths were: {len(self.answer)}, {len(guess)}")
         else:
