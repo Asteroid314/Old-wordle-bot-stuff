@@ -1,11 +1,53 @@
 from errors import *
+from constants import *
+with open('wordleset.txt', 'r') as WordLines:
+    lines = WordLines.readlines()
 
+class LetterStack:
+    def __init__(self, stack : list[str] = []):
+        self.stack = stack
+    
+    def PushToStack(self, toPush : str):
+        if len(toPush) != 1: raise LengthError("Cannot push multicharacter to stack")
+        elif type(toPush) != str: raise TypeError("Data pushed must be of type string")
+        
+        if len(self.stack) < 5:
+            self.stack.append(toPush)
+        else:
+            raise LengthError("Cannot push more than 5 items to stack.")
+        
+    def PopFromStack(self):
+        if len(self.stack) > 0:
+            self.stack.pop()
+        else:
+            raise LengthError("Cannot pop from empty stack")
+        
+    def EvaluateLetters(self, repeatedLetterSensitivity : int = 2):
+        '''Function to calculate the value of the current stack. Useful for finding the best word. Does not consider whether the word is valid or not'''
+        value = 0
+        for char in self.stack:
+            value += LETTER_FREQUENCIES[char]
+        doubleLettersCount = len(set(self.stack)) - len(self.stack)
+        value -= doubleLettersCount * repeatedLetterSensitivity
+        return value
+    
+    def ValidateStack(self, dataSetLength : int = 14855):
+        '''Checks if the letters are a word or are able to form a word.'''
+        startRange = LETTER_INDEXES[self.stack[0]]
+        endRange = LETTER_INDEXES[chr(ord(self.stack[0]) + 1)] % (dataSetLength + 1)
+        for word in lines[startRange:endRange]:
+            if word.startswith(''.join(self.stack)):
+                return True
+        return False
+        
 class WorldleGame:
-    def __init__(self, answer):
+    def __init__(self, answer : str):
         self.answer = answer
+        self.letterStack = LetterStack()
+        self.blacklistedChars = []
     
     @staticmethod
-    def FrequencyCount(string) -> dict:
+    def FrequencyCount(string : str) -> dict:
         '''Simple function that returns a dictionary of the frequency of letters in a string'''
         res = {}
         for char in string:
@@ -15,7 +57,7 @@ class WorldleGame:
                 res[char] += 1
         return res
 
-    def Guess(self, guess) -> str:
+    def Guess(self, guess : str) -> str:
         '''Function that uses a WORDLE based mechanism to detect correct and incorrect characters'''
         results = ['🟥' for _ in range(5)]
         letterCounts = self.FrequencyCount(self.answer)
@@ -42,23 +84,25 @@ class WorldleGame:
         return ''.join(results)
     
 class WorldleBot:
-    def __init__(self, answer):
+    def __init__(self, answer : str):
         self.worldleInstance = WorldleGame()
         self.answer = answer
-        with open('wordleset.txt', 'r') as WordleSet:
-            self.lines = WordleSet.readlines()
     
     @property
     def answer(self):
         return self._answer
     
     @answer.setter
-    def answer(self, value):
+    def answer(self, value : str):
         if len(value) != 5:
             raise LengthError("Answer entered into the bot must have a length of 5!")
-        elif value not in self.lines:
+        elif value not in lines:
             raise ValueError("Answer entered must be a valid wordle word!")
         self._answer = value
     
     def DecideBestGuess(self):
         '''The wordle bot will decide the best guess to enter into the wordle game based on a variety of factors.'''
+        maxFreq = 0
+        for character, frequency in LETTER_FREQUENCIES.items():
+            if frequency > maxFreq:
+                maxFreq = frequency
