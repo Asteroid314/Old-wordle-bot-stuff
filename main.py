@@ -4,12 +4,12 @@ with open('wordleset.txt', 'r') as WordLines:
     lines = WordLines.readlines()
 
 class LetterStack:
-    def __init__(self, stack : list[str] = []):
-        self.stack = stack
+    def __init__(self, stack : list[str] | None = None):
+        self.stack = stack if stack else []
     
     def PushToStack(self, toPush : str):
-        if len(toPush) != 1: raise LengthError("Cannot push multicharacter to stack")
-        elif type(toPush) != str: raise TypeError("Data pushed must be of type string")
+        if not isinstance(toPush, 'str'): raise TypeError("Data pushed must be of type string")
+        elif len(toPush) != 1: raise LengthError("Cannot push multicharacter to stack")
         
         if len(self.stack) < 5:
             self.stack.append(toPush)
@@ -27,12 +27,15 @@ class LetterStack:
         value = 0
         for char in self.stack:
             value += LETTER_FREQUENCIES[char]
-        doubleLettersCount = len(set(self.stack)) - len(self.stack)
+        doubleLettersCount = len(self.stack) - len(set(self.stack))
         value -= doubleLettersCount * repeatedLetterSensitivity
         return value
     
     def ValidateStack(self, dataSetLength : int = 14855):
         '''Checks if the letters are a word or are able to form a word.'''
+        if not self.stack:
+            raise TypeError("Cannot validate on empty stack")
+        
         startRange = LETTER_INDEXES[self.stack[0]]
         endRange = LETTER_INDEXES[chr(ord(self.stack[0]) + 1)] % (dataSetLength + 1)
         for word in lines[startRange:endRange]:
@@ -41,7 +44,7 @@ class LetterStack:
         return False
         
 class WorldleGame:
-    def __init__(self, answer : str):
+    def __init__(self, answer : str | None = None):
         self.answer = answer
         self.letterStack = LetterStack()
         self.blacklistedChars = []
@@ -61,6 +64,8 @@ class WorldleGame:
         '''Function that uses a WORDLE based mechanism to detect correct and incorrect characters'''
         results = ['🟥' for _ in range(5)]
         letterCounts = self.FrequencyCount(self.answer)
+        if not self.answer:
+            raise ValueError("Self.answer must have a value")
         if len(self.answer) != 5 or len(guess) != 5:
             raise LengthError(f"Error: both guesses must have length of 5. Your lengths were: {len(self.answer)}, {len(guess)}")
         else:
