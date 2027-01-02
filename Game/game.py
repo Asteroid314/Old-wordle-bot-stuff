@@ -1,6 +1,8 @@
 from errors import *
 from constants import *
-with open('wordleset.txt', 'r') as WordLines:
+
+
+with open(r'C:\Users\henry\Desktop\WordleBot\Game\wordleset.txt', 'r') as WordLines:
     lines = [word.strip() for word in WordLines.readlines()]
 
 class LetterStack:
@@ -31,17 +33,38 @@ class LetterStack:
         value -= doubleLettersCount * repeatedLetterSensitivity
         return value
     
-    def ValidateStack(self, dataSetLength : int = 14855):
-        '''Checks if the letters are a word or are able to form a word.'''
-        if not self.stack:
+    def ValidateStack(self, startIdx : None | int = None, endIdx : None | int = None) -> bool:
+        '''Checks if the letters are a word or are able to form a word. This correctly assumes that the data is sorted since it is
+        a binary search.'''
+        if len(self.stack) == 0:
             raise TypeError("Cannot validate on empty stack")
+        if startIdx is None:
+            startIdx = LETTER_INDEXES[self.stack[0]]
+        if endIdx is None:
+            if self.stack[0] != 'z':
+                endIdx = LETTER_INDEXES[chr(ord(self.stack[0]) + 1)]
+            else:
+                endIdx = len(lines)
+                
+        if startIdx > endIdx:
+            return False
         
-        startRange = LETTER_INDEXES[self.stack[0]]
-        endRange = LETTER_INDEXES[chr(ord(self.stack[0]) + 1)] % (dataSetLength + 1)
-        for word in lines[startRange:endRange]:
-            if word.startswith(''.join(self.stack)):
-                return True
-        return False
+        midpoint = (startIdx + endIdx) // 2
+        indexedMidpoint = lines[midpoint][:len(self.stack)] #the sum of characters up to length of self.stack. Each character is multiplied by an index to ensure that it is in the same sequence
+        stringStack = ''.join(self.stack)
+        
+        if stringStack == indexedMidpoint:
+            return True
+        elif stringStack < indexedMidpoint:
+            return self.ValidateStack(startIdx, midpoint - 1)
+        else:
+            return self.ValidateStack(midpoint + 1, endIdx)
+        
+    def ReInitialiseStack(self, newElements : list):
+        if type(newElements) != list:
+            raise TypeError("New elements must be of type list")
+        self.stack = newElements
+        self.characterSum = sum([ord(char) * (idx + 1) for idx, char in enumerate(newElements)])
         
 class WorldleGame:
     def __init__(self, answer : str | None = None):
@@ -50,7 +73,7 @@ class WorldleGame:
         self.blacklistedChars = []
     
     @staticmethod
-    def FrequencyCount(string : str) -> dict:
+    def FrequencyCount(string : str) -> dict[str, int]:
         '''Simple function that returns a dictionary of the frequency of letters in a string'''
         res = {}
         for char in string:
@@ -63,7 +86,7 @@ class WorldleGame:
     def Guess(self, guess : str) -> str:
         '''Function that uses a WORDLE based mechanism to detect correct and incorrect characters'''
         results = ['🟥' for _ in range(5)]
-        if not self.answer:
+        if self.answer is None:
             raise ValueError("Self.answer must have a value")
         letterCounts = self.FrequencyCount(self.answer)
         if len(self.answer) != 5 or len(guess) != 5:
@@ -76,17 +99,16 @@ class WorldleGame:
                     letterCounts[char] -= 1
             #second pass - detect orange results
             for idx, char in enumerate(guess):
-                if results[idx] == '🟥':
-                    for innerIdx, innerChar in enumerate(self.answer):
-                        
-                        if innerChar not in letterCounts.keys():
-                            raise ValueError(f"{innerChar} not in letterCounts.")
-                        
-                        if innerIdx != idx and letterCounts[innerChar] > 0 and innerChar == char:
-                            results[idx] = '🟧'
-                            letterCounts[char] -= 1
-                            break
+                if results[idx] == '🟥' and char in letterCounts.keys() and letterCounts[char] > 0:
+                    results[idx] = '🟨'
+                    letterCounts[char] -= 1
+                    
         return ''.join(results)
+    
+    def ResetInitialise(self, newAnswer : str) -> None:
+        '''Function to re-initialise parameters and reset the object'''
+        pass
+        
     
 class WorldleBot:
     def __init__(self, answer : str):

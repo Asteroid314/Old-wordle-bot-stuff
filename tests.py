@@ -1,0 +1,2 @@
+def testWordle(instance):
+    pass
